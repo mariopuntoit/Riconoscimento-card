@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>OCR Carta d'Identità</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    video, canvas { max-width: 100%; margin-top: 10px; }
+    #results { margin-top: 20px; white-space: pre-wrap; background: #f4f4f4; padding: 10px; }
+    button { padding: 10px; margin: 5px 0; }
+  </style>
+</head>
+<body>
+  <h2>Scanner Carta d'Identità</h2>
+  <video id="video" autoplay playsinline></video><br>
+  <button id="capture">Scatta Foto</button>
+  <canvas id="canvas" style="display:none;"></canvas>
+
+  <h3>Testo Estratto:</h3>
+  <div id="results">Nessun testo ancora...</div>
+
+  <!-- Libreria OCR -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const captureBtn = document.getElementById('capture');
+    const resultsDiv = document.getElementById('results');
+
+    // Avvia la fotocamera posteriore
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+      .then(stream => { video.srcObject = stream; })
+      .catch(err => alert("Errore accesso fotocamera: " + err));
+
+    captureBtn.addEventListener('click', () => {
+      const context = canvas.getContext('2d');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      resultsDiv.innerText = "Elaborazione OCR in corso...";
+
+      // OCR con Tesseract.js
+      Tesseract.recognize(canvas, 'ita+eng', { logger: info => console.log(info) })
+        .then(({ data: { text } }) => {
+          resultsDiv.innerText = text;
+        })
+        .catch(err => {
+          resultsDiv.innerText = "Errore OCR: " + err;
+        });
+    });
+  </script>
+</body>
+</html>
